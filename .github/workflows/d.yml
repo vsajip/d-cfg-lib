@@ -13,6 +13,8 @@ on:
   schedule:  # at 03:06 on day-of-month 9
     - cron: '6 3 9 * *'
 
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ${{ matrix.os }}
