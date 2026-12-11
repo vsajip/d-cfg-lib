@@ -37,6 +37,6 @@ jobs:
     - name: Run tests on POSIX
       if: ${{ matrix.os != 'windows-latest' }}
       run: |
-        dmd --version
+        $DC --version
         dub --version
         dub run --compiler=$DC
