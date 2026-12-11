@@ -24,17 +24,19 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - uses: dlang-community/setup-dlang@v2
     - name: Run tests on Windows after setting HOME environment variable
       if: ${{ matrix.os == 'windows-latest' }}
       run: |
         $env:HOME = $env:HOMEPATH
         echo "Set HOME to $HOME"
+        dmd --version
         dub --version
         dub run
     - name: Run tests on POSIX
       if: ${{ matrix.os != 'windows-latest' }}
       run: |
+        dmd --version
         dub --version
         dub run --compiler=$DC
