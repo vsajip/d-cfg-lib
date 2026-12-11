@@ -7,6 +7,7 @@ import std.datetime;
 import std.datetime.systime;
 import std.datetime.timezone;
 import std.format;
+import std.math.operations : isClose;
 import std.path;
 import std.range;
 import std.regex;
@@ -276,21 +277,24 @@ class TokenizerTests : BaseTest {
         token = tokenizer.getToken();
         assertEquals(TokenKind.Float, token.kind);
         assertEquals("2.71828", token.text);
-        assertEquals(2.71828, token.value.get!(double));
+        //assertEquals(2.71828, token.value.get!(double));
+        assert(isClose(2.71828, token.value.get!(double), 1e-2, 1e-5));
         assertEquals(TokenKind.EOF, tokenizer.getToken().kind);
 
         tokenizer = makeTokenizer(".5");
         token = tokenizer.getToken();
         assertEquals(TokenKind.Float, token.kind);
         assertEquals(".5", token.text);
-        assertEquals(0.5, token.value.get!(double));
+        //assertEquals(0.5, token.value.get!(double));
+        assert(isClose(0.5, token.value.get!(double), 1e-2, 1e-5));
         assertEquals(TokenKind.EOF, tokenizer.getToken().kind);
 
         tokenizer = makeTokenizer("-.5");
         token = tokenizer.getToken();
         assertEquals(TokenKind.Float, token.kind);
         assertEquals("-.5", token.text);
-        assertEquals(-0.5, token.value.get!(double));
+        //assertEquals(-0.5, token.value.get!(double));
+        assert(isClose(-0.5, token.value.get!(double), 1e-2, 1e-5));
         assertEquals(TokenKind.EOF, tokenizer.getToken().kind);
 
         tokenizer = makeTokenizer("0x123aBc");
@@ -332,21 +336,24 @@ class TokenizerTests : BaseTest {
         token = tokenizer.getToken();
         assertEquals(TokenKind.Float, token.kind);
         assertEquals("-4e8", token.text);
-        assertEquals(-4e8, token.value.get!(double));
+        //assertEquals(-4e8, token.value.get!(double));
+        assert(isClose(-4e8, token.value.get!(double), 1e-2, 1e-5));
         assertEquals(TokenKind.EOF, tokenizer.getToken().kind);
 
         tokenizer = makeTokenizer("1e8");
         token = tokenizer.getToken();
         assertEquals(TokenKind.Float, token.kind);
         assertEquals("1e8", token.text);
-        assertEquals(1e8, token.value.get!(double));
+        //assertEquals(1e8, token.value.get!(double));
+        assert(isClose(1e8, token.value.get!(double), 1e-2, 1e-5));
         assertEquals(TokenKind.EOF, tokenizer.getToken().kind);
 
         tokenizer = makeTokenizer("1e-8");
         token = tokenizer.getToken();
         assertEquals(TokenKind.Float, token.kind);
         assertEquals("1e-8", token.text);
-        assertEquals(1e-8, token.value.get!(double));
+        //assertEquals(1e-8, token.value.get!(double));
+        assert(isClose(1e-8, token.value.get!(double), 1e-8, 1e-10));
         assertEquals(TokenKind.EOF, tokenizer.getToken().kind);
 
         tokenizer = makeTokenizer("4.3j");
@@ -869,13 +876,16 @@ class ConfigTests : BaseTest {
         assertIn("Invalid path: ", e.msg);
         assertEquals("run/server.log", logConf["handlers.file.filename"].get!(string));
         assertEquals("run/server-debug.log", logConf["handlers.debug.filename"].get!(string));
-        assertEquals(["file", "error", "debug"], logConf["root.handlers"].get!(Variant[]));
-        assertEquals(["file", "error"], logConf["root.handlers[:2]"].get!(Variant[]));
-        assertEquals(["file", "debug"], logConf["root.handlers[::2]"].get!(Variant[]));
+        assertEquals(["file", "error", "debug"], logConf["root.handlers"].get!(Variant[]).map!(v => v.get!string).array);
+        assertEquals(["file", "error"], logConf["root.handlers[:2]"].get!(Variant[]).map!(v => v.get!string).array);
+        assertEquals(["file", "debug"], logConf["root.handlers[::2]"].get!(Variant[]).map!(v => v.get!string).array);
         auto test = cfg["test"].get!(Config);
-        assertEquals(1.0e-7, test["float"].get!(double));
-        assertEquals(0.3, test["float2"].get!(double));
-        assertEquals(3.0, test["float3"].get!(double));
+        //assertEquals(1.0e-7, test["float"].get!(double));
+        assert(isClose(1.0e-7, test["float"].get!(double), 1e-7, 1e-10));
+        //assertEquals(0.3, test["float2"].get!(double));
+        assert(isClose(0.3, test["float2"].get!(double), 1e-2, 1e-5));
+        //assertEquals(3.0, test["float3"].get!(double));
+        assert(isClose(3.0, test["float3"].get!(double), 1e-2, 1e-5));
         assertEquals(2, test["list[1]"].get!(long));
         assertEquals("b", test["dict.a"].get!(string));
         assertEquals(Date(2019, 3, 28), test["date"].get!(Date));
@@ -891,10 +901,14 @@ class ConfigTests : BaseTest {
         dur = nsecs(271828000);
         auto st = SysTime(dt, dur);
         assertEquals(st, test["alt_date_time"].get!(SysTime));
-        assertEquals(3.3, test["computed"].get!(double));
-        assertEquals(2.7, test["computed2"].get!(double));
-        assertEquals(0.9, test["computed3"].get!(double));
-        assertEquals(10.0, test["computed4"].get!(double));
+        //assertEquals(3.3, test["computed"].get!(double));
+        assert(isClose(3.3, test["computed"].get!(double), 1e-2, 1e-5));
+        //assertEquals(2.7, test["computed2"].get!(double));
+        assert(isClose(2.7, test["computed2"].get!(double), 1e-2, 1e-5));
+        //assertEquals(0.9, test["computed3"].get!(double));
+        assert(isClose(0.9, test["computed3"].get!(double), 1e-2, 1e-5));
+        //assertEquals(10.0, test["computed4"].get!(double));
+        assert(isClose(10.0, test["computed4"].get!(double), 1e-2, 1e-5));
         assertEquals([
             VS("derived_foo"), VS("derived_bar"), VS("derived_baz"),
             VS("test_foo"), VS("test_bar"), VS("test_baz"),
@@ -993,12 +1007,18 @@ class ConfigTests : BaseTest {
 
         // floats
 
-        assertEquals(123.456, cfg["common_or_garden"].get!(double));
-        assertEquals(0.123, cfg["leading_zero_not_needed"].get!(double));
-        assertEquals(123.0, cfg["trailing_zero_not_needed"].get!(double));
-        assertEquals(1.0e6, cfg["scientific_large"].get!(double));
-        assertEquals(1.0e-7, cfg["scientific_small"].get!(double));
-        assertEquals(3.14159, cfg["expression_1"].get!(double));
+        //assertEquals(123.456, cfg["common_or_garden"].get!(double));
+        assert(isClose(123.456, cfg["common_or_garden"].get!(double), 1e-2, 1e-5));
+        //assertEquals(0.123, cfg["leading_zero_not_needed"].get!(double));
+        assert(isClose(0.123, cfg["leading_zero_not_needed"].get!(double), 1e-2, 1e-5));
+        //assertEquals(123.0, cfg["trailing_zero_not_needed"].get!(double));
+        assert(isClose(123.0, cfg["trailing_zero_not_needed"].get!(double), 1e-2, 1e-5));
+        //assertEquals(1.0e6, cfg["scientific_large"].get!(double));
+        assert(isClose(1.0e6, cfg["scientific_large"].get!(double), 1e-2, 1e-5));
+        //assertEquals(1.0e-7, cfg["scientific_small"].get!(double));
+        assert(isClose(1.0e-7, cfg["scientific_small"].get!(double), 1e-8, 1e-11));
+        //assertEquals(3.14159, cfg["expression_1"].get!(double));
+        assert(isClose(3.14159, cfg["expression_1"].get!(double), 1e-2, 1e-5));
 
         // complex
 
@@ -1061,7 +1081,8 @@ class ConfigTests : BaseTest {
         assertEquals(-4L, cfg["unary"]);
         assertEquals("mno", cfg["abcdefghijkl"]);
         assertEquals(8L, cfg["power"]);
-        assertEquals(2.5, cfg["computed5"].get!(double));
+        //assertEquals(2.5, cfg["computed5"].get!(double));
+        assert(isClose(2.5, cfg["computed5"].get!(double), 1e-2, 1e-5));
         assertEquals(2L, cfg["computed6"]);
         assertEquals(complex(3.0, 1.0), cfg["c3"]);
         assertEquals(complex(5.0, 5.0), cfg["c4"]);

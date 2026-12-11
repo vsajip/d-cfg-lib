@@ -1,7 +1,10 @@
 {
-	"fileVersion": 1,
-	"versions": {
-		"d-unit": "0.9.3",
-		"undead": "1.1.6"
-	}
+    "fileVersion": 1,
+    "versions": {
+        "d-unit": {
+          "repository": "git+https://github.com/linkrope/dunit.git",
+          "version": "5275d3a"
+        },
+        "undead": "1.1.6"
+    }
 }
